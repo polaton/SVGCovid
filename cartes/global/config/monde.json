@@ -54,7 +54,7 @@
         },
         {
             "Nom":"Nouveaux cas pour 10k hab",
-            "Fichier":"Confirmés",
+            "Fichier":"Confirmes",
             "Key":"Confirmed",
             "Shift": 2,
             "Titre":"Nombre de cas confirmés pour 10000 habitants",
