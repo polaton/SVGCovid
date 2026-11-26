@@ -986,7 +986,11 @@ function initStats(){
     }
 }
 
+/** Build the zone, series and period controls for a chart. */
 function initStatsControlRow(i,element){
+    const paramColumnClass = element.type === "phase"
+        ? "col-3 param-column me-0"
+        : "col-4 param-column";
     var tmpRow = '<div id="stats-row-1-'+i.toString()+'" class="row stats-row">';
     tmpRow += '<div class="col-3 zone-column"><h6>Zone principale</h6>';
     tmpRow += '<div id="select-zone-main-'+i.toString()+'" class="select-zone"></div>';
@@ -997,11 +1001,15 @@ function initStatsControlRow(i,element){
         tmpRow += '<button onClick="removeZone('+i.toString()+')" class="btn btn-danger btn-sm btn-stats" type="button">Supprimer</button>';
     }
     tmpRow += '</div>';
-    tmpRow += '<div id="param-column-1-'+i.toString()+'" class="col-4 param-column">';
+    tmpRow += '<div id="param-column-1-'+i.toString()+'" class="'+paramColumnClass+'">';
     tmpRow += '</div>';
 
-    tmpRow += '<div id="param-column-2-'+i.toString()+'" class="col-4 param-column">';
+    tmpRow += '<div id="param-column-2-'+i.toString()+'" class="'+paramColumnClass+'">';
     tmpRow += '</div>';
+
+    if (element.type === "phase") {
+        tmpRow += '<div id="param-column-3-'+i.toString()+'" class="'+paramColumnClass+'"></div>';
+    }
 
 
     $("#stats-modal-content").append(tmpRow);
@@ -1102,6 +1110,15 @@ function initStatsControlRow(i,element){
                 const serie = element.series.y[ii];
                 $('#param-column-2-'+i.toString()).append('<input id="radio-stats-2-'+i.toString()+'-'+serie.data+'" class="stats-control-'+i.toString()+' stats-box" type="radio" value="'+serie.data+'" alt="'+serie.name+'" process="'+(serie.process?serie.process:'')+'" name="radio-stats-2-'+i.toString()+'" '+(ii==0?"checked":"")+'><label for="radio-stats-2-'+i.toString()+'-'+serie.data+'">'+serie.name+'</label><br>');
             }
+            $('#param-column-3-'+i.toString()).append(
+                `<h6 id="stats-period-title-${i}">Période</h6>` +
+                `<select id="stats-period-${i}" aria-labelledby="stats-period-title-${i}" class="select-styled stats-control-${i}">` +
+                '<option value="30">Dernier mois (30 points)</option>' +
+                '<option value="90">3 mois (90 points)</option>' +
+                '<option value="180">6 mois (180 points)</option>' +
+                '<option value="0" selected>Toute la série</option>' +
+                '</select>'
+            );
             break;
         default:
             break;
@@ -1109,9 +1126,16 @@ function initStatsControlRow(i,element){
 
     $(".stats-control-"+i.toString()).change(function(e) {
         updateStats(i);
+        if (this.id === `stats-period-${i}`) {
+            Plotly.relayout(`plot-div-${i}`, {
+                "xaxis.autorange": true,
+                "yaxis.autorange": true
+            });
+        }
     });
 }
 
+/** Initialize chart traces and axes from the graph configuration. */
 function initStatsGraph(i,element){
     var tmpRow = '<div id="stats-row-2-'+i.toString()+'" class="row stats-row">';
     tmpRow += '<h3 class="title-graph" id="title-graph-'+i.toString()+'"></h3>';
@@ -1438,6 +1462,7 @@ function initStatsGraph(i,element){
                         type: "log",
                         tickmode: "linear",
                         dtick: 1,
+                        exponentformat: "none",
                         autorange: true,
                         rangemode: "nonnegative",
                         automargin: true
@@ -1851,6 +1876,7 @@ function updateTimeStats(i) {
     Plotly.react(plot, traces, layout);
 }
 
+/** Refresh chart data, applying the selected period to trajectory points. */
 function updateStats(i) {
     const graphType = configDict.Graphiques[i].type;
 
@@ -1870,6 +1896,11 @@ function updateStats(i) {
 
     switch (configDict.Graphiques[i].type) {
         case "phase":
+            var period = Number($(`#stats-period-${i}`).val());
+            if (![0, 30, 90, 180].includes(period)) {
+                alert("La période sélectionnée est invalide.");
+                return;
+            }
             var xOptions = {
                 "key":$('.stats-control-'+i.toString()+'[name="radio-stats-1-'+i.toString()+'"]:checked').val(),
                 "process": $('.stats-control-'+i.toString()+'[name="radio-stats-1-'+i.toString()+'"]:checked').attr("process"),
@@ -1886,111 +1917,6 @@ function updateStats(i) {
             
             tmpTitle+= xOptions.name + " & " + yOptions.name;
 
-            for (let j = 0; j < dataStats[i].length; j++) {
-                dataStats[i][j]["y"] = [];
-                dataStats[i][j]["name"] = "";
-                dataStats[i][j]["hovertemplate"] = "";
-            }
-
-            if (!tmpGraphique.compare && !tmpGraphique.highlightRecent) {
-                switch (xOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["x"] = cleanRSerie(dataDict[xOptions.key][zoneMain]);
-                        break;
-                    default:
-                        dataStats[i][0]["x"] = dataDict[xOptions.key][zoneMain];
-                        break;
-                }
-                switch (yOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["y"] = cleanRSerie(dataDict[yOptions.key][zoneMain]);
-                        break;
-                    default:
-                        dataStats[i][0]["y"] = dataDict[yOptions.key][zoneMain];
-                        break;
-                }
-                dataStats[i][0]["name"] = zoneMainLabel;
-            } else if (!tmpGraphique.compare && tmpGraphique.highlightRecent){
-                switch (xOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["x"] = cleanRSerie(dataDict[xOptions.key][zoneMain].slice(0,-9));
-                        dataStats[i][1]["x"] = cleanRSerie(dataDict[xOptions.key][zoneMain].slice(-10));
-                        break;
-                    default:
-                        dataStats[i][0]["x"] = dataDict[xOptions.key][zoneMain].slice(0,-9);
-                        dataStats[i][1]["x"] = dataDict[xOptions.key][zoneMain].slice(-10);
-                        break;
-                }
-                switch (yOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["y"] = cleanRSerie(dataDict[yOptions.key][zoneMain].slice(0,-9));
-                        dataStats[i][1]["y"] = cleanRSerie(dataDict[yOptions.key][zoneMain].slice(-10));
-                        break;
-                    default:
-                        dataStats[i][0]["y"] = dataDict[yOptions.key][zoneMain].slice(0,-9);
-                        dataStats[i][1]["y"] = dataDict[yOptions.key][zoneMain].slice(-10);
-                        break;
-                }
-                dataStats[i][0]["name"] = zoneMainLabel;
-                dataStats[i][1]["name"] = zoneMainLabel + ' (récent)';
-            } else if (tmpGraphique.compare && !tmpGraphique.highlightRecent) {
-                switch (xOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["x"] = cleanRSerie(dataDict[xOptions.key][zoneMain]);
-                        if (zoneCompared != "none") dataStats[i][1]["x"] = cleanRSerie(dataDict[xOptions.key][zoneCompared]);
-                        break;
-                    default:
-                        dataStats[i][0]["x"] = dataDict[xOptions.key][zoneMain];
-                        if (zoneCompared != "none") dataStats[i][1]["x"] = dataDict[xOptions.key][zoneCompared];
-                        break;
-                }
-                switch (yOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["y"] = cleanRSerie(dataDict[yOptions.key][zoneMain]);
-                        if (zoneCompared != "none") dataStats[i][1]["y"] = cleanRSerie(dataDict[yOptions.key][zoneCompared]);
-                        break;
-                    default:
-                        dataStats[i][0]["y"] = dataDict[yOptions.key][zoneMain];
-                        if (zoneCompared != "none") dataStats[i][1]["y"] = dataDict[yOptions.key][zoneCompared];
-                        break;
-                }
-                dataStats[i][0]["name"] = zoneMainLabel;
-                if (zoneCompared != "none") dataStats[i][1]["name"] = zoneComparedLabel;
-            } else if (tmpGraphique.compare && tmpGraphique.highlightRecent) {
-                switch (xOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["x"] = cleanRSerie(dataDict[xOptions.key][zoneMain].slice(0,-9));
-                        if (zoneCompared != "none") dataStats[i][1]["x"] = cleanRSerie(dataDict[xOptions.key][zoneCompared].slice(0,-9));
-                        dataStats[i][2]["x"] = cleanRSerie(dataDict[xOptions.key][zoneMain].slice(-10));
-                        if (zoneCompared != "none") dataStats[i][3]["x"] = cleanRSerie(dataDict[xOptions.key][zoneCompared].slice(-10));
-                        break;
-                    default:
-                        dataStats[i][0]["x"] = dataDict[xOptions.key][zoneMain].slice(0,-9);
-                        if (zoneCompared != "none") dataStats[i][1]["x"] = dataDict[xOptions.key][zoneCompared].slice(0,-9);
-                        dataStats[i][2]["x"] = dataDict[xOptions.key][zoneMain].slice(-10);
-                        if (zoneCompared != "none") dataStats[i][3]["x"] = dataDict[xOptions.key][zoneCompared].slice(-10);
-                        break;
-                }
-                switch (yOptions.process) {
-                    case "CleanRSerie":
-                        dataStats[i][0]["y"] = cleanRSerie(dataDict[yOptions.key][zoneMain].slice(0,-9));
-                        if (zoneCompared != "none") dataStats[i][1]["y"] = cleanRSerie(dataDict[yOptions.key][zoneCompared].slice(0,-9));
-                        dataStats[i][2]["y"] = cleanRSerie(dataDict[yOptions.key][zoneMain].slice(-10));
-                        if (zoneCompared != "none") dataStats[i][3]["y"] = cleanRSerie(dataDict[yOptions.key][zoneCompared].slice(-10));
-                        break;
-                    default:
-                        dataStats[i][0]["y"] = dataDict[yOptions.key][zoneMain].slice(0,-9);
-                        if (zoneCompared != "none") dataStats[i][1]["y"] = dataDict[yOptions.key][zoneCompared].slice(0,-9);
-                        dataStats[i][2]["y"] = dataDict[yOptions.key][zoneMain].slice(-10);
-                        if (zoneCompared != "none") dataStats[i][3]["y"] = dataDict[yOptions.key][zoneCompared].slice(-10);
-                        break;
-                }
-                dataStats[i][0]["name"] = zoneMainLabel;
-                if (zoneCompared != "none") dataStats[i][1]["name"] = zoneComparedLabel;
-                dataStats[i][2]["name"] = zoneMainLabel + ' (récent)';
-                if (zoneCompared != "none") dataStats[i][3]["name"] = zoneComparedLabel + ' (récent)';
-            }
-
             break;
         default:
             break;
@@ -2001,10 +1927,12 @@ function updateStats(i) {
 
     if (tmpGraphique.type === "phase") {
         dataStats[i].forEach((trace, index) => {
-            trace.showlegend =
-                Boolean(trace.name) &&
-                Array.isArray(trace.y) &&
-                trace.y.length > 0;
+            trace.x = [];
+            trace.y = [];
+            trace.text = [];
+            trace.name = "";
+            trace.hovertemplate = tmpHoverTemplate;
+            trace.showlegend = false;
             // Trace order with comparison:
             // main, compared, main recent, compared recent.
             const isCompared =
@@ -2012,22 +1940,40 @@ function updateStats(i) {
 
             const role = isCompared ? "compared" : "main";
             const zoneKey = isCompared ? zoneCompared : zoneMain;
+            if (isCompared && zoneKey === "none") return;
+
             const base = STATS_PALETTE[role].dark;
 
             const recentStart = tmpGraphique.compare ? 2 : 1;
             const isRecent =
                 tmpGraphique.highlightRecent && index >= recentStart;
 
-            // Use the complete series so the gradient continues
-            // smoothly from the historical trace to the recent trace.
-            const totalPoints =
-                dataDict[xOptions.key]?.[zoneKey]?.length ?? 0;
-
-            const pointCount = trace.x?.length ?? 0;
-
+            const xValues = dataDict[xOptions.key][zoneKey];
+            const yValues = dataDict[yOptions.key][zoneKey];
+            const totalPoints = Math.min(
+                xValues.length, yValues.length, daysLabelStats.length
+            );
+            const periodStart = period === 0
+                ? 0
+                : Math.max(0, totalPoints - period);
             const firstPointIndex = isRecent
-                ? Math.max(0, totalPoints - pointCount)
-                : 0;
+                ? Math.max(periodStart, totalPoints - 10)
+                : periodStart;
+            // Keep one shared point between historical and recent segments.
+            const endPointIndex = tmpGraphique.highlightRecent && !isRecent
+                ? Math.max(0, totalPoints - 9)
+                : totalPoints;
+
+            trace.x = xValues.slice(firstPointIndex, endPointIndex);
+            trace.y = yValues.slice(firstPointIndex, endPointIndex);
+            trace.text = daysLabelStats.slice(firstPointIndex, endPointIndex);
+            if (xOptions.process === "CleanRSerie") trace.x = cleanRSerie(trace.x);
+            if (yOptions.process === "CleanRSerie") trace.y = cleanRSerie(trace.y);
+            trace.name = (isCompared ? zoneComparedLabel : zoneMainLabel) +
+                (isRecent ? ' (récent)' : '');
+            trace.showlegend = trace.x.length > 0;
+
+            const pointCount = trace.x.length;
 
             const pointColors = Array.from(
                 { length: pointCount },
@@ -2078,6 +2024,13 @@ function updateStats(i) {
     Plotly.redraw(plotId);
 
     if (tmpGraphique.type === "phase") {
+        const positiveX = dataStats[i]
+            .filter(trace => trace.visible !== "legendonly" && trace.visible !== false)
+            .flatMap(trace => trace.x)
+            .filter(value => Number.isFinite(value) && value > 0);
+        const allBelowOne = positiveX.length > 0 && positiveX.every(value => value < 1);
+        const allAboveOne = positiveX.length > 0 && positiveX.every(value => value > 1);
+
         Plotly.relayout(plotId, {
             // Always display the legend, even for one country.
             height: 560,
@@ -2087,6 +2040,10 @@ function updateStats(i) {
             "margin.l": 55,
             "margin.r": 20,
             "margin.autoexpand": true,
+            "xaxis.autorange": true,
+            // Log-axis bounds use exponents: 0 corresponds to X = 1.
+            "xaxis.autorangeoptions.minallowed": allAboveOne ? 0 : null,
+            "xaxis.autorangeoptions.maxallowed": allBelowOne ? 0 : null,
             "yaxis.title.text": "Estimation de R",
             "yaxis.automargin": true,
             "legend.x": 1.01,

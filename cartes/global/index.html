@@ -218,7 +218,9 @@
                     
                         <li>
                             L'option <b>trajectoire</b> (en haut à droite) ouvre une seconde série de graphiques (appelée <i>espace des phases</i>) qui visualise la trajectoire de la pandémie au fil du temps dans un diagramme «R en fonction du nombre de nouvelles infections».
-                            L'axe horizontal utilise une échelle logarithmique (1, 10, 100…), sans transformer les données. Seules les abscisses strictement positives peuvent être représentées.
+                            L'axe horizontal utilise une échelle logarithmique (0.01, 0.1, 1, 10, 100…), sans transformer les données. Seules les abscisses strictement positives peuvent être représentées.
+                            L'ajustement automatique de cet axe inclut toujours la graduation 1, même si toutes les valeurs sont inférieures à 1.
+                            La colonne « Période », à côté de X et Y, permet d'afficher les 30, 90 ou 180 derniers points, ou toute la série (choix par défaut), pour chaque pays affiché. Les séries plus courtes sont affichées en entier.
                             <br>
                             Cette option permet de repérer les «vagues» de la pandémie, qui apparaissent comme des boucles. Les valeurs les plus récentes apparaissent en couleurs vives. Là encore, les valeurs décrites s'affichent lors du survol des points du ou des graphiques.
                         </li>
