@@ -64,7 +64,6 @@ $("#pause").click(function(e) {
     $("#upDate").prop("disabled", false);
     $("#last").prop("disabled", false);
     $("#pas").prop("disabled", false);
-    $("#vitesse").prop("disabled", false);
     clearInterval(tim);
 });
 
@@ -78,7 +77,6 @@ $("#play").click(function(e) {
     $("#upDate").prop("disabled", true);
     $("#last").prop("disabled", true);
     $("#pas").prop("disabled", true);
-    $("#vitesse").prop("disabled", true);
 
     //On définit la fonction qui sera répétée pour l'animation
     tim = setInterval(function(e) {
@@ -95,10 +93,9 @@ $("#play").click(function(e) {
             $("#upDate").prop("disabled", false);
             $("#last").prop("disabled", false);
             $("#pas").prop("disabled", false);
-            $("#vitesse").prop("disabled", false);
             clearInterval(tim);
         }
-    }, $("#vitesse").val()); //Ici on indique l'intervalle à laquelle la fonction doit se répéter
+    }, 500); //Ici on indique l'intervalle à laquelle la fonction doit se répéter
 });
 
 //Evenement clique +1 "pas"
@@ -122,7 +119,10 @@ $("#last").click(function(e) {
 });
 
 //Evenement changement coloration
-$("#coloration").change(function(e) {
+$("#coloration, #confidence").change(function(e) {
+    if (this.id === "coloration") {
+        updateConfidenceOptions();
+    }
     //On fait la mise à jour de la carte
     selectColoration();
     var selectedDate = $("#dateRange").val();
@@ -195,8 +195,10 @@ function initMap(mapName){
     });
 }
 
+/** Initialize the map controls, legend and rendering after loading data. */
 function initSettings(){
     initLegende();
+    updateConfidenceOptions();
     selectColoration();
     initColors(false);
 
@@ -421,6 +423,7 @@ function generateRectElement(x,y,width,height,style,cssClass,fill,id = false, vi
     return rectElem;
 }
 
+/** Update the map palette and legend for the selected series and maximum. */
 function initColors(custom) {
     nbCaissons =  $(".legBox").length;
     //changement du texte de titre
@@ -455,7 +458,7 @@ function initColors(custom) {
     });
 
     //modification des textes de titre de la légende, du max de la légende et du champ de configuration
-    $("#legTitle").text($("#coloration option:selected").text());
+    $("#legTitle").text(selectedColoration.Nom);
     $("#legMax").text(String(dataMax));
     $("#customMax").val(dataMax);
 }
@@ -485,6 +488,7 @@ function initStatsLabels() {
     }
 };
 
+/** Load all series and expose only base indicators in the map selector. */
 function loadData(loaded){
     if (loaded == configDict.Series.length) {
         initSettings();
@@ -514,7 +518,9 @@ function loadData(loaded){
                     return parseFloat(v, 10);
                 }
             })); //ajout au tableau de données
-            $("#coloration").append("<option value='"+tmpSerie.Key+"'>"+tmpSerie.Nom+"</option>");
+            if (!tmpSerie.SerieBase) {
+                $("#coloration").append(new Option(tmpSerie.Nom, tmpSerie.Key));
+            }
             loaded++;
             loadData(loaded);
         });
@@ -537,8 +543,25 @@ function loadCorrespondances(){
 
 
 // -------INTERACTIONS-------
+/** Reset the confidence selector to the intervals available for the indicator. */
+function updateConfidenceOptions() {
+    const indicator = $("#coloration").val();
+    const intervals = configDict.Series.filter(serie =>
+        serie.SerieBase === indicator
+    ).sort((a, b) => a.Confiance - b.Confiance);
+    const select = $("#confidence");
+
+    select.empty().append(new Option("Aucun", "none"));
+    intervals.forEach(serie => {
+        select.append(new Option(`${serie.Confiance} %`, serie.Key));
+    });
+    select.val("none").prop("disabled", intervals.length === 0);
+}
+
+/** Select the base series or confidence variant and update the date range. */
 function selectColoration(){
-    var coloration = $("#coloration").val();
+    var confidence = $("#confidence").val();
+    var coloration = confidence === "none" ? $("#coloration").val() : confidence;
     var init = false;
     var maxRange = false;
 
@@ -874,49 +897,14 @@ function generateSelectZones(id,none){
     return tmpSelectZones;
 }
 
+/** Sort countries alphabetically, keeping France first and the current selection. */
 function orderSelectCountry(id) {
     const select = document.getElementById(id);
     if (!select) return;
 
-    // Custom display order—not a formal ranking.
-    // Includes ISO 2-letter/3-letter codes and common country names.
+    // Only France takes precedence over alphabetical order.
     const priorityCountries = [
-        ["FR", "FRA", "France"],
-        ["US", "USA", "United States", "United States of America",
-            "États-Unis", "États-Unis d'Amérique"],
-        ["CN", "CHN", "China", "Chine"],
-        ["RU", "RUS", "Russia", "Russian Federation", "Russie"],
-
-        // Europe
-        ["DE", "DEU", "Germany", "Allemagne"],
-        ["GB", "GBR", "UK", "United Kingdom", "Royaume-Uni"],
-        ["IT", "ITA", "Italy", "Italie"],
-        ["ES", "ESP", "Spain", "Espagne"],
-
-        // Asia / Middle East
-        ["IN", "IND", "India", "Inde"],
-        ["JP", "JPN", "Japan", "Japon"],
-        ["KR", "KOR", "South Korea", "Corée du Sud"],
-        ["ID", "IDN", "Indonesia", "Indonésie"],
-        ["TR", "TUR", "Turkey", "Türkiye", "Turquie"],
-        ["SA", "SAU", "Saudi Arabia", "Arabie saoudite"],
-
-        // Americas
-        ["CA", "CAN", "Canada"],
-        ["BR", "BRA", "Brazil", "Brésil"],
-        ["MX", "MEX", "Mexico", "Mexique"],
-        ["AR", "ARG", "Argentina", "Argentine"],
-
-        // Africa
-        ["ZA", "ZAF", "South Africa", "Afrique du Sud"],
-        ["NG", "NGA", "Nigeria", "Nigéria"],
-        ["EG", "EGY", "Egypt", "Égypte"],
-        ["KE", "KEN", "Kenya"],
-        ["ET", "ETH", "Ethiopia", "Éthiopie"],
-
-        // Oceania
-        ["AU", "AUS", "Australia", "Australie"],
-        ["NZ", "NZL", "New Zealand", "Nouvelle-Zélande"]
+        ["FR", "FRA", "France"]
     ];
 
     function normalize(value) {
@@ -1447,8 +1435,9 @@ function initStatsGraph(i,element){
             if (element.axis) {
                 if (element.axis.x) {
                     layout.xaxis = {
-                        type: "linear",
-                        tickmode: "auto",
+                        type: "log",
+                        tickmode: "linear",
+                        dtick: 1,
                         autorange: true,
                         rangemode: "nonnegative",
                         automargin: true
@@ -1790,12 +1779,6 @@ function updateTimeStats(i) {
                     trace.fill = "toself";
                     trace.fillcolor = statsRgb(rgb, 0.22);
 
-                    trace.line.dash = {
-                        90: "solid",
-                        95: "dash",
-                        99: "dot"
-                    }[definition.confidence] ?? "solid";
-
                     trace.hoveron = "points";
 
                     break;
@@ -1841,7 +1824,6 @@ function updateTimeStats(i) {
             traceorder: "grouped",
             tracegroupgap: 10,
             groupclick: "toggleitem",
-            // Keep stroke samples long enough to distinguish dash styles.
             itemwidth: 40,
             font: {
                 size: 11

@@ -517,8 +517,8 @@ circle.locked-region{
     grid-template-columns:
         270px
         110px
-        130px
         minmax(200px, 1fr)
+        160px
         100px
         260px;
     gap: 16px;

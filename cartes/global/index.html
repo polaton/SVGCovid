@@ -57,17 +57,15 @@
                 </div>
 
                 <div class="control-group">
-                    <label for="vitesse">Vitesse</label>
-                    <select id="vitesse" class="select-styled">
-                        <option value="1000">Lent</option>
-                        <option value="500">Moyen</option>
-                        <option value="250" selected="true">Rapide</option>
+                    <label for="coloration">Indicateur</label>
+                    <select id="coloration" class="select-styled">
                     </select>
                 </div>
 
                 <div class="control-group">
-                    <label for="coloration">Indicateur</label>
-                    <select id="coloration" class="select-styled">
+                    <label for="confidence">Intervalle de confiance</label>
+                    <select id="confidence" class="select-styled" disabled>
+                        <option value="none">Aucun</option>
                     </select>
                 </div>
 
@@ -173,6 +171,11 @@
                                 </li>
                             </ul>
                         </li>
+                        <li>
+                            Choisissez une série dans « Indicateur », puis un « Intervalle de confiance » si disponible.
+                            « Aucun » affiche la série sans intervalle et est rétabli à chaque changement d'indicateur.
+                            La liste des intervalles est désactivée si l'indicateur n'en propose pas.
+                        </li>
                     </ul>
         
                     <h3>2. 2. Interactivité</h3>
@@ -215,6 +218,7 @@
                     
                         <li>
                             L'option <b>trajectoire</b> (en haut à droite) ouvre une seconde série de graphiques (appelée <i>espace des phases</i>) qui visualise la trajectoire de la pandémie au fil du temps dans un diagramme «R en fonction du nombre de nouvelles infections».
+                            L'axe horizontal utilise une échelle logarithmique (1, 10, 100…), sans transformer les données. Seules les abscisses strictement positives peuvent être représentées.
                             <br>
                             Cette option permet de repérer les «vagues» de la pandémie, qui apparaissent comme des boucles. Les valeurs les plus récentes apparaissent en couleurs vives. Là encore, les valeurs décrites s'affichent lors du survol des points du ou des graphiques.
                         </li>
@@ -281,7 +285,6 @@
                     </ul>
                     <br>
 
-                    <h4>Retour à la carte (à faire avec Antoine)</h4>
                     <a href="#" data-bs-dismiss="modal">Retour à la carte</button>
                     <a href="http://barthes.enssib.fr">Retour au serveur barthes</a>
                 </div>

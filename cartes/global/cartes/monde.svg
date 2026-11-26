@@ -52,13 +52,13 @@
     <!-- CREDITS -->
     <g xmlns="http://www.w3.org/2000/svg" id="credits">
         <text xmlns="http://www.w3.org/2000/svg" x="152" y="195" style="font-size:3px; font-family:Helvetica" opacity="1">
-                Modèle et sources</text>
-        <text xmlns="http://www.w3.org/2000/svg" x="152" y="199.5" style="font-size:3px; font-family:Helvetica" opacity="1"> Patrice Abry &amp;
-                équipe SISyPhe-IXXI (Ens de Lyon)</text>
+                Modèle et sources: </text>
+        <text xmlns="http://www.w3.org/2000/svg" x="152" y="199.5" style="font-size:3px; font-family:Helvetica" opacity="1"> Patrice Abry, IXXI Ens de Lyon &amp; ANR OptiMoCSI</text>
         <text xmlns="http://www.w3.org/2000/svg" x="152" y="204" style="font-size:3px; font-family:Helvetica" opacity="1">
-                Cartographie: Éric Guichard (Triangle + IXXI), juil-oct. 2020,</text>
-        <text xmlns="http://www.w3.org/2000/svg" x="152" y="208.5" style="font-size:3px; font-family:Helvetica" opacity="1"> Antoine Chemardin (INRIA Nancy),
-                oct. 2020-mai 2022.</text>
+                Cartographie: </text>
+        <text xmlns="http://www.w3.org/2000/svg" x="152" y="208.5" style="font-size:3px; font-family:Helvetica" opacity="1"> Éric Guichard (Triangle &amp; IXXI &amp; ANR OptiMoCSI),</text>
+        <text xmlns="http://www.w3.org/2000/svg" x="152" y="213" style="font-size:3px; font-family:Helvetica" opacity="1"> Patrice Abry (IXXI &amp; ANR OptiMoCSI),</text>
+        <text xmlns="http://www.w3.org/2000/svg" x="152" y="217.5" style="font-size:3px; font-family:Helvetica" opacity="1"> Antoine Chemardin (INRIA Nancy)</text>
     </g>
     <!-- LEGENDE -->
 
